@@ -407,20 +407,20 @@
 - Fecha: 2026-11-28
 - Qué se hizo: se auditó la entrega completa (informe técnico, código fuente, diagramas, README y guías de estudio)
   frente a la guía oficial del proyecto final:
-  - `informe/generar_informe_tecnico.py`: se completó la ficha del elemento 15 con la causa `electrica`, se detallaron
-    tamaño, signo y precisión en las fichas de todos los elementos (bloque 4.1) y en la sección 5 (incluyendo escala y
-    signo en `datos/caja_negra.bin`), se actualizó el árbol de directorios y la tabla de arquitectura (`R01–R14`,
-    `panel/`, `practica/`), se corrigió el resumen de memoria en la sección 7 (17 elementos y 10+7 claves), se añadió el
-    resumen de cobertura estricta de las cuatro categorías sin repetir sensor mediante los elementos 11–17 manteniendo
-    íntegra la selección de la Tarea 2, y se integró el resultado de aceptación (`CA-01` a `CA-10`) en la sección 10.
-  - `informe/diagramas.py`: se actualizaron `arquitectura.png` y `flujo_actualizacion.png` (`R01–R14`, 17 elementos y
-    persistencia directa de `odometro.txt` y `caja_negra.bin`).
-  - `informe/generar_informe.py` (`version_software()` incluye ahora `sistema`, `panel`, `config` y `datos` al comprobar
-    cambios) y `informe/generar_documento_pruebas.py` (nota de categorías actualizada).
-  - `README.md` y `estudio/` (`01`, `02`, `03`, `06`): se actualizaron conteos (278 pruebas, 17 elementos, `R01–R14`),
-    la estructura real de carpetas, la latencia medida en P12 (`85.6 ms` promedio) y el cumplimiento de categorías.
+- informe/generar_informe_tecnico.py: se completó la ficha del elemento 15 con la causa electrica, se detallaron
+  tamaño, signo y precisión en las fichas de todos los elementos (bloque 4.1) y en la sección 5 (incluyendo escala y
+  signo en datos/caja_negra.bin), se actualizó el árbol de directorios y la tabla de arquitectura (R01–R14,
+  panel/, practica/), se corrigió el resumen de memoria en la sección 7 (17 elementos y 10+7 claves), se añadió el
+  resumen de cobertura estricta de las cuatro categorías sin repetir sensor mediante los elementos 11–17 manteniendo
+  íntegra la selección de la Tarea 2, y se integró el resultado de aceptación (CA-01 a CA-10) en la sección 10.
+- informe/diagramas.py: se actualizaron arquitectura.png y flujo_actualizacion.png (R01–R14, 17 elementos y
+  persistencia directa de odometro.txt y caja_negra.bin).
+- informe/generar_informe.py (version_software() incluye ahora sistema, panel y config al comprobar cambios) y
+  informe/generar_documento_pruebas.py (nota de categorías actualizada).
+- README.md y estudio/ (01, 02, 03, 06): se actualizaron conteos (278 pruebas, 17 elementos, R01–R14), la estructura
+  real de carpetas, la latencia medida en P12 (85.6 ms promedio) y el cumplimiento de categorías.
 - Resultado real en la VM (Ubuntu 22.04, Xvfb): 278/278 pruebas aprobadas (0 fallidas, 0 omitidas), 10/10 escenarios
-  de aceptación aprobados, 224/224 casos en `docs/matriz_trazabilidad.md`, cobertura 94.1 %, sin modificar ningún archivo de
+  de aceptación aprobados, 224/224 casos en docs/matriz_trazabilidad.md, cobertura 94.1 %, sin modificar ningún archivo de
   lógica, sistema ni pruebas existentes.
 - Qué generó la IA: la auditoría comparativa, los ajustes documentales y de diagramas y la regeneración de evidencias e
   informes en la VM; sincronizado con Windows, GitHub y la carpeta de entregables.
