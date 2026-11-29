@@ -45,17 +45,21 @@ wc -l logs/eventos.log logs/errores.log
 
 ```
 cluster-f40/
-├── main.py, iniciar.sh, abrir_cluster.sh, abrir_cluster.bat   # arranque
+├── main.py, panel_admin.py, iniciar.sh, abrir_cluster.sh, abrir_panel.sh, abrir_cluster.bat
+├── requirements.txt        # dependencias de pruebas, cobertura e informes
 ├── config/cluster.ini      # rutas, intervalos, rangos y rotación de bitácoras
 ├── datos/vehiculo.conf     # entrada modificable (clave=valor)
 ├── datos/odometro.txt      # generado: kilometraje; su respaldo es odometro.txt.bak
-├── logs/                   # eventos.log y errores.log (se crean al ejecutar)
-├── logic/                  # modelo: estado.py (reglas R01-R08), reloj.py y odometro.py
-├── sistema/                # config.py, lector.py (hilo + buzón), bitacora.py, monitor.py, odometro_archivo.py
+├── datos/caja_negra.bin    # generado: anillo binario de acceso directo (60 s a 10 Hz)
+├── logs/                   # eventos.log, errores.log y caja_negra/ (se crean al ejecutar)
+├── logic/                  # modelo: estado.py (reglas R01-R14), reloj.py y odometro.py
+├── sistema/                # config.py, lector.py, bitacora.py, monitor.py, odometro_archivo.py, caja_negra.py
 ├── ui/                     # presentacion.py y tablero.py (Tkinter, cuadro estilo F40)
+├── panel/                  # proceso productor externo: cabina, física, ECU, liberación, sonido, prácticas
 ├── aceptacion/             # ejecutor de escenarios de aceptación
+├── practica/               # casos de la práctica del odómetro y evidencias antes/después
 ├── tests/                  # pruebas (P01-P12 en test_sistema.py) y datos de prueba
-├── tools/                  # simulador, escribir_dato, métricas, capturas, trazabilidad
+├── tools/                  # simulador, escribir_dato, banco_liberacion, métricas, capturas, trazabilidad
 ├── docs/                   # evidencias, bitácoras de ejemplo, diagramas, matriz, registro de defectos
 ├── informe/                # Informe técnico e Informe de pruebas (PDF y Word) y sus generadores
 └── estudio/                # material de estudio para la demostración
@@ -83,9 +87,10 @@ cluster-f40/
 | 16 | Carga de batería (adicional) | Testigo de seguridad | `voltaje` (0–20 V) |
 | 17 | Temperatura de aceite (adicional) | Información en línea | `temp_aceite` (0–160 °C) |
 
-El motor se enciende con `motor=1`. Las claves de los elementos 12–15 y `contacto` (llave) son **opcionales**: un
-archivo con solo las diez claves originales funciona igual que antes (decisión D8). Ver
-[docs/realismo_y_liberacion.md](docs/realismo_y_liberacion.md).
+El motor se enciende con `motor=1`. Las claves de los elementos 12–17 (`contacto`, `puertas`, `cinturon`,
+`combustible`, `falla_motor`, `voltaje`, `temp_aceite`) son **opcionales**: un archivo con solo las diez claves
+originales funciona igual que antes (decisión D8), y los elementos 11–17 aseguran la cobertura estricta de las cuatro
+categorías de la guía sin repetir componente. Ver [docs/realismo_y_liberacion.md](docs/realismo_y_liberacion.md).
 
 ## Odómetro (elemento 11)
 

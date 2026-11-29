@@ -18,9 +18,9 @@ from docx import Document  # noqa: E402
 from docx.enum.text import WD_ALIGN_PARAGRAPH  # noqa: E402
 from docx.shared import Cm, Pt, RGBColor  # noqa: E402
 
-from generar_informe import (DECISIONES, IDENTIFICACION, REGLAS, cargar_junit, codigo, convertir_pdf,  # noqa: E402
-                             ejecuciones, ficha, figura, leer, numero_pagina, sistema_operativo, tabla, version_software,
-                             vinetas)
+from generar_informe import (DECISIONES, IDENTIFICACION, REGLAS, cargar_aceptacion, cargar_junit, codigo,  # noqa: E402
+                             convertir_pdf, ejecuciones, ficha, figura, leer, numero_pagina, sistema_operativo, tabla,
+                             version_software, vinetas)
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 DOCS = RAIZ / "docs"
@@ -28,127 +28,138 @@ EVID = DOCS / "evidencias"
 SALIDA = RAIZ / "informe" / "Informe_Tecnico_Cluster_F40.docx"
 
 FICHAS = (
-    {"n": "1", "nombre": "Velocímetro", "cat": "Indicador principal", "clave": "velocidad", "tipo": "Decimal (float IEEE-754 de 64 bits)",
+    {"n": "1", "nombre": "Velocímetro", "cat": "Indicador principal", "clave": "velocidad",
+     "tipo": "Decimal (float IEEE-754 de 64 bits con signo; en archivo ASCII hasta 4 decimales)",
      "rango": "km/h; 0 a 360; inicial 0.0", "ciclo": "100 ms", "visual": "Aguja de bloques y cifra (120.5 km/h)",
      "adv": "Sin umbral propio; R01: vuelve a 0 al apagar el motor. Prioridad normal.",
      "invalido": "Ausente, texto o fuera de rango: se conserva el último valor válido y se registra ERROR (dato_invalido, fuera_de_rango o clave_faltante) en logs/errores.log.",
      "evento": "INFO valor_actualizado en logs/eventos.log",
-     "just": "La especificación usa décimas (120.5 km/h); un decimal evita truncar y la precisión de 64 bits sobra para una décima."},
-    {"n": "2", "nombre": "Presión de aceite (medidor)", "cat": "Información en línea", "clave": "presion_aceite", "tipo": "Decimal",
+     "just": "La especificación usa décimas (120.5 km/h); un decimal evita truncar y la precisión de 64 bits (≈15 dígitos) sobra para una décima."},
+    {"n": "2", "nombre": "Presión de aceite (medidor)", "cat": "Información en línea", "clave": "presion_aceite",
+     "tipo": "Decimal (float IEEE-754 de 64 bits con signo; rango validado ≥ 0)",
      "rango": "bar; 0 a 10; inicial 0.0", "ciclo": "100 ms", "visual": "Aguja; ámbar inmediato bajo 1 bar con motor activo",
      "adv": "Ámbar < 1 bar. Alimenta al testigo 9. Prioridad media.",
-     "invalido": "Igual que el elemento 1.", "evento": "INFO valor_actualizado",
-     "just": "Los umbrales 0.99 / 1.0 / 1.2 bar requieren centésimas."},
-    {"n": "3", "nombre": "Tacómetro", "cat": "Información en línea", "clave": "rpm", "tipo": "Entero sin fracción",
+     "invalido": "Igual que el elemento 1.", "evento": "INFO valor_actualizado en logs/eventos.log",
+     "just": "Los umbrales 0.99 / 1.0 / 1.2 bar requieren centésimas; 64 bits con rango validado evita imprecisión y desbordamiento."},
+    {"n": "3", "nombre": "Tacómetro", "cat": "Información en línea", "clave": "rpm",
+     "tipo": "Entero sin fracción (rango válido 0–9000; cabe en 16 bits sin signo)",
      "rango": "rpm; 0 a 9000; inicial 0", "ciclo": "100 ms", "visual": "Aguja; rojo ≥ 8000, normal < 7800 (histéresis)",
      "adv": "WARN tacometro_rojo (R03).",
-     "invalido": "Un decimal (4500.5) o texto se rechaza: no se redondea en silencio.", "evento": "INFO valor_actualizado; WARN tacometro_rojo",
-     "just": "No existen fracciones de rpm; el rango cabe en 16 bits sin signo (0-65535)."},
-    {"n": "4", "nombre": "Temperatura de agua", "cat": "Indicador principal", "clave": "temp_agua", "tipo": "Decimal",
+     "invalido": "Un decimal (4500.5) o texto se rechaza: no se redondea en silencio.", "evento": "INFO valor_actualizado; WARN tacometro_rojo en logs/eventos.log",
+     "just": "No existen fracciones de rpm; el rango cabe en 16 bits sin signo (0–65535) y Python evita desbordamiento."},
+    {"n": "4", "nombre": "Temperatura de agua", "cat": "Indicador principal", "clave": "temp_agua",
+     "tipo": "Decimal (float IEEE-754 de 64 bits con signo)",
      "rango": "°C; 40 a 130; inicial 40.0", "ciclo": "500 ms", "visual": "Aguja; rojo > 110, normal ≤ 105",
-     "adv": "WARN temperatura_rojo (R04).", "invalido": "Igual que el elemento 1.", "evento": "INFO valor_actualizado; WARN temperatura_rojo",
+     "adv": "WARN temperatura_rojo (R04).", "invalido": "Igual que el elemento 1.", "evento": "INFO valor_actualizado; WARN temperatura_rojo en logs/eventos.log",
      "just": "El umbral 110.1 °C requiere décimas; la temperatura cambia lento, por eso su ciclo es de 500 ms."},
-    {"n": "5", "nombre": "Presión de turbo", "cat": "Información en línea", "clave": "presion_turbo", "tipo": "Decimal",
+    {"n": "5", "nombre": "Presión de turbo", "cat": "Información en línea", "clave": "presion_turbo",
+     "tipo": "Decimal (float IEEE-754 de 64 bits con signo; rango validado ≥ 0)",
      "rango": "bar; 0 a 2; inicial 0.0", "ciclo": "100 ms", "visual": "Aguja; contorno ámbar > 1.5, normal ≤ 1.4",
-     "adv": "WARN turbo_ambar (R05).", "invalido": "Igual que el elemento 1.", "evento": "INFO valor_actualizado; WARN turbo_ambar",
-     "just": "Los umbrales 1.5 / 1.51 bar requieren centésimas."},
-    {"n": "6", "nombre": "Direccionales", "cat": "Testigo informativo", "clave": "direccional", "tipo": "Enumeración: off, izquierda, derecha",
+     "adv": "WARN turbo_ambar (R05).", "invalido": "Igual que el elemento 1.", "evento": "INFO valor_actualizado; WARN turbo_ambar en logs/eventos.log",
+     "just": "Los umbrales 1.5 / 1.51 bar requieren centésimas; el rango 0–2 bar se valida antes de usarse."},
+    {"n": "6", "nombre": "Direccionales", "cat": "Testigo informativo", "clave": "direccional",
+     "tipo": "Enumeración cerrada: off, izquierda, derecha (3 estados en cadena)",
      "rango": "Sin unidad; inicial off", "ciclo": "Parpadeo de 500 ms", "visual": "Testigo verde con flecha a la izquierda o a la derecha",
      "adv": "Informativo. Cede ante la emergencia (R07).", "invalido": "Otro texto: se conserva el último valor y se registra ERROR dato_invalido.",
-     "evento": "INFO valor_actualizado direccional=izquierda",
-     "just": "Una enumeración cerrada impide estados imposibles (izquierda y derecha a la vez)."},
-    {"n": "7", "nombre": "Luces altas", "cat": "Testigo informativo", "clave": "luces_altas", "tipo": "Booleano codificado 0/1",
+     "evento": "INFO valor_actualizado direccional=izquierda en logs/eventos.log",
+     "just": "Una enumeración cerrada de 3 valores impide estados imposibles (izquierda y derecha a la vez)."},
+    {"n": "7", "nombre": "Luces altas", "cat": "Testigo informativo", "clave": "luces_altas",
+     "tipo": "Booleano (1 bit lógico, codificado 0/1 sin signo en ASCII)",
      "rango": "Inicial 0", "ciclo": "Sin parpadeo", "visual": "Testigo azul fijo", "adv": "Informativo.",
-     "invalido": "Cualquier valor distinto de 0 o 1 se rechaza.", "evento": "INFO valor_actualizado",
-     "just": "Dos estados; 0/1 es la codificación del ejemplo de la guía."},
-    {"n": "8", "nombre": "Intermitentes (emergencia)", "cat": "Testigo informativo", "clave": "emergencia", "tipo": "Booleano 0/1",
+     "invalido": "Cualquier valor distinto de 0 o 1 se rechaza.", "evento": "INFO valor_actualizado en logs/eventos.log",
+     "just": "Dos estados (1 bit de información); 0/1 es la codificación del ejemplo de la guía y evita ambigüedad con int."},
+    {"n": "8", "nombre": "Intermitentes (emergencia)", "cat": "Testigo informativo", "clave": "emergencia",
+     "tipo": "Booleano (1 bit lógico, codificado 0/1 sin signo en ASCII)",
      "rango": "Inicial 0", "ciclo": "Parpadeo de 500 ms", "visual": "Testigo ámbar; tapa al direccional", "adv": "Informativo con precedencia visual (R07).",
-     "invalido": "Igual que el elemento 7.", "evento": "INFO emergencia_activada / emergencia_desactivada",
-     "just": "Dos estados."},
+     "invalido": "Igual que el elemento 7.", "evento": "INFO emergencia_activada / emergencia_desactivada en logs/eventos.log",
+     "just": "Dos estados (1 bit lógico); codificado como 0/1 en texto ASCII."},
     {"n": "9", "nombre": "Baja presión de aceite (testigo)", "cat": "Testigo de seguridad", "clave": "calculado a partir de presion_aceite",
-     "tipo": "Booleano calculado", "rango": "Inicial apagado", "ciclo": "Retardo de 1 s con histéresis",
+     "tipo": "Booleano calculado (1 bit lógico en memoria)", "rango": "Inicial apagado", "ciclo": "Retardo de 1 s con histéresis",
      "visual": "Rectángulo rojo con borde grueso y etiqueta CRITICA", "adv": "CRÍTICO. WARN prioritario testigo_9_encendido (R02).",
-     "invalido": "Si la presión llega inválida se evalúa con el último valor válido.", "evento": "WARN testigo_9_encendido; INFO testigo_9_apagado",
+     "invalido": "Si la presión llega inválida se evalúa con el último valor válido.", "evento": "WARN testigo_9_encendido; INFO testigo_9_apagado en logs/eventos.log",
      "just": "Se mide con marcas de tiempo, no contando ciclos: un retraso de la interfaz no altera el segundo de espera."},
-    {"n": "10", "nombre": "Falla de frenos", "cat": "Testigo de seguridad", "clave": "falla_frenos", "tipo": "Booleano 0/1",
+    {"n": "10", "nombre": "Falla de frenos", "cat": "Testigo de seguridad", "clave": "falla_frenos",
+     "tipo": "Booleano (1 bit lógico, codificado 0/1 sin signo en ASCII)",
      "rango": "Inicial 0", "ciclo": "Parpadeo de 300 ms", "visual": "Rectángulo rojo parpadeante, también con motor apagado (D1)",
      "adv": "CRÍTICO. WARN prioritario testigo_10_encendido (R08).", "invalido": "Igual que el elemento 7.",
-     "evento": "WARN testigo_10_encendido; INFO testigo_10_apagado", "just": "Dos estados; el parpadeo más rápido lo distingue de los informativos."},
+     "evento": "WARN testigo_10_encendido; INFO testigo_10_apagado en logs/eventos.log", "just": "Dos estados; el parpadeo más rápido lo distingue de los informativos."},
     {"n": "11", "nombre": "Odómetro (agregado tras la práctica en clase)", "cat": "Información en línea",
      "clave": "calculado a partir de la velocidad; odometro= en datos/vehiculo.conf se rechaza (clave_no_permitida)",
      "fuente": "Calculado por EstadoCluster (logic/odometro.py) a partir de la velocidad mostrada; el kilometraje inicial "
                "se lee de datos/odometro.txt (sistema/odometro_archivo.py)",
-     "tipo": "Decimal interno (fracción de km); se muestra como entero de 6 dígitos",
+     "tipo": "Decimal interno sin signo (float 64 bits, fracción de km); se muestra como entero de 6 dígitos",
      "rango": "km; 000000 a 999999, después vuelve a 000000; inicial: el guardado en datos/odometro.txt",
      "ciclo": "Cada ciclo de 50 ms; se guarda cada 5 s ([odometro] guardar_cada_s) y al cerrar",
      "visual": "Caja de 6 dígitos dentro del velocímetro, etiqueta 11 ODOMETRO KM",
      "adv": "Sin advertencia; no avanza con el motor apagado (R01) ni con velocidad 0. Nunca disminuye.",
      "invalido": "Archivo ausente, corrupto, mayor a 64 bytes, no UTF-8 o escribible por cualquiera: se usa el respaldo .bak "
                  "(WARN odometro_restaurado) o se inicia en 000000 con aviso en pantalla y ERROR odometro_invalido.",
-     "evento": "INFO odometro_cargado, odometro_actualizado (cada km) y odometro_guardado; ERROR odometro_no_guardado",
+     "evento": "INFO odometro_cargado, odometro_actualizado (cada km) y odometro_guardado en logs/eventos.log; ERROR odometro_no_guardado en logs/errores.log",
      "just": "distancia = velocidad × tiempo se integra con el tiempo real del reloj, no contando ciclos; la fracción se "
              "conserva para no perder distancia entre ciclos y la escritura atómica con respaldo evita perder el kilometraje."},
-    # Elementos adicionales de seguridad y consumo (Etapa 18): se agregan a los diez aprobados.
+    # Elementos adicionales de seguridad y consumo (Etapas 18, 20 y 21): se agregan a los diez aprobados.
     {"n": "12", "nombre": "Puerta abierta (adicional)", "cat": "Testigo informativo", "clave": "puertas",
      "fuente": "datos/vehiculo.conf, clave opcional puertas (la escribe el panel desde los interruptores de puerta)",
-     "tipo": "Bits de estado en un entero: bit 0 = conductor, bit 1 = pasajero (0 a 3)",
+     "tipo": "Bits de estado en entero sin signo (2 bits usados: bit 0 = conductor, bit 1 = pasajero; 0 a 3)",
      "rango": "Sin unidad; 0 a 3; sin dato hasta que el productor la envía", "ciclo": "Cada ciclo; parpadeo de 500 ms en movimiento",
      "visual": "Lente redonda con el contorno de una puerta: ámbar fija con el auto detenido, roja parpadeante desde 3 km/h; "
                "texto PUERTA CONDUCTOR / PASAJERO",
      "adv": "R09. En movimiento es advertencia crítica: WARN prioritario puerta_abierta_en_movimiento.",
      "invalido": "Fuera de 0-3 o no entero: ERROR y se conserva el último válido. Si nunca llega queda sin dato (gris) sin error; "
                  "si deja de llegar, INFO clave_opcional_retirada.",
-     "evento": "INFO puerta_abierta / puertas_cerradas; WARN puerta_abierta_en_movimiento (eventos.log)",
+     "evento": "INFO puerta_abierta / puertas_cerradas; WARN puerta_abierta_en_movimiento (logs/eventos.log)",
      "just": "Dos puertas caben en dos bits: un solo entero representa las cuatro combinaciones sin claves extra (caso de "
              "codificación con bits de estado, bloque 4.1)."},
     {"n": "13", "nombre": "Cinturón del conductor (adicional)", "cat": "Testigo de seguridad", "clave": "cinturon",
-     "fuente": "datos/vehiculo.conf, clave opcional cinturon (1 = abrochado)", "tipo": "Booleano 0/1",
+     "fuente": "datos/vehiculo.conf, clave opcional cinturon (1 = abrochado)",
+     "tipo": "Booleano (1 bit lógico, codificado 0/1 sin signo en ASCII)",
      "rango": "Sin dato hasta que el productor la envía", "ciclo": "Cada ciclo; parpadeo de 500 ms sobre 10 km/h",
      "visual": "Rectángulo rojo con la figura de una persona y la banda cruzada",
      "adv": "R10. Fijo con contacto y sin abrochar; WARN prioritario cinturon_desabrochado_en_movimiento sobre 10 km/h. "
             "Cumple la parte visual de FMVSS 208 S7.3 (luz de al menos 60 s; texto actual).",
      "invalido": "Distinto de 0 o 1: ERROR y se conserva el último válido; ausente igual que el elemento 12.",
-     "evento": "INFO cinturon_desabrochado / cinturon_abrochado; WARN cinturon_desabrochado_en_movimiento",
+     "evento": "INFO cinturon_desabrochado / cinturon_abrochado; WARN cinturon_desabrochado_en_movimiento en logs/eventos.log",
      "just": "Dos estados; la guía lo pone como ejemplo de testigo de seguridad y su ejemplo de archivo trae cinturon=1."},
     {"n": "14", "nombre": "Combustible (adicional)", "cat": "Información en línea", "clave": "combustible",
      "fuente": "datos/vehiculo.conf, clave opcional combustible (el panel la calcula con el consumo)",
-     "tipo": "Decimal (porcentaje del tanque)", "rango": "%; 0 a 100 (tanque de 120 L); sin dato hasta que llega",
+     "tipo": "Decimal (float IEEE-754 de 64 bits sin signo efectivo, porcentaje del tanque)",
+     "rango": "%; 0 a 100 (tanque de 120 L); sin dato hasta que llega",
      "ciclo": "500 ms (el nivel cambia despacio)",
      "visual": "Barra horizontal con marcas E, 1/2 y F, zona de reserva pintada, porcentaje y litros; testigo de reserva ámbar",
      "adv": "R11. Reserva con histéresis: enciende con 12 % o menos y se apaga con 15 % o más; WARN combustible_reserva.",
      "invalido": "Fuera de 0-100 o texto: ERROR y se conserva el último válido; ausente igual que el elemento 12.",
-     "evento": "WARN combustible_reserva; INFO combustible_sobre_reserva",
+     "evento": "WARN combustible_reserva; INFO combustible_sobre_reserva en logs/eventos.log",
      "just": "La guía usa combustible=48 en su ejemplo de archivo; el porcentaje no depende del tamaño del tanque y la "
              "histéresis evita que el testigo parpadee cuando el nivel oscila cerca del umbral."},
     {"n": "15", "nombre": "Protección del motor (adicional)", "cat": "Testigo de seguridad", "clave": "falla_motor",
      "fuente": "datos/vehiculo.conf, clave opcional falla_motor (la decide la ECU simulada del panel, panel/ecu.py)",
-     "tipo": "Enumeración: ninguna, sobretemperatura, sobrepresion_turbo, aceite, combustible",
+     "tipo": "Enumeración cerrada (6 valores): ninguna, sobretemperatura, sobrepresion_turbo, aceite, combustible, electrica",
      "rango": "Sin unidad; sin dato hasta que llega", "ciclo": "Cada ciclo",
-     "visual": "Rectángulo rojo con la palabra STOP y la causa en texto (SOBRETEMPERATURA, ACEITE...)",
+     "visual": "Rectángulo rojo con la palabra STOP y la causa en texto (SOBRETEMPERATURA, ACEITE, SISTEMA ELECTRICO...)",
      "adv": "R12. CRÍTICO: WARN prioritario motor_detenido_por_proteccion causa=...; INFO proteccion_motor_liberada.",
      "invalido": "Otra palabra: ERROR y se conserva el último válido; ausente igual que el elemento 12.",
-     "evento": "WARN motor_detenido_por_proteccion; INFO proteccion_motor_liberada",
+     "evento": "WARN motor_detenido_por_proteccion; INFO proteccion_motor_liberada en logs/eventos.log",
      "just": "El cuadro no decide si el motor puede funcionar: solo muestra la causa que envía la ECU. Una enumeración "
              "cerrada impide causas inventadas."},
     {"n": "16", "nombre": "Carga de batería (adicional, Etapa 20)", "cat": "Testigo de seguridad", "clave": "voltaje",
      "fuente": "datos/vehiculo.conf, clave opcional voltaje (el panel la calcula con su modelo de batería y alternador)",
-     "tipo": "Decimal (voltios)", "rango": "V; 0 a 20; sin dato hasta que llega", "ciclo": "Cada ciclo",
+     "tipo": "Decimal (float IEEE-754 de 64 bits; voltios 0–20 V)", "rango": "V; 0 a 20; sin dato hasta que llega", "ciclo": "Cada ciclo",
      "visual": "Rectángulo rojo con una batería; el voltímetro va en la etiqueta (16 CARGA 14.2 V)",
      "adv": "R13. Encendido con contacto y motor apagado (normal, el alternador no gira); con el motor en marcha y "
             "menos de 13.0 V es crítico: WARN prioritario falla_de_carga.",
      "invalido": "Fuera de 0-20 o texto: ERROR y se conserva el último válido; ausente igual que el elemento 12.",
-     "evento": "WARN falla_de_carga; INFO carga_normal",
+     "evento": "WARN falla_de_carga; INFO carga_normal en logs/eventos.log",
      "just": "La guía pone batería como ejemplo de testigo de seguridad. Un decimal con décimas basta para distinguir "
              "12.6 V (batería) de 14.2 V (alternador cargando)."},
     {"n": "17", "nombre": "Temperatura de aceite (adicional, Etapa 21)", "cat": "Información en línea",
      "clave": "temp_aceite",
      "fuente": "datos/vehiculo.conf, clave opcional temp_aceite (el panel la calcula: sigue al agua, más lento, y sube "
                "con la carga)",
-     "tipo": "Decimal", "rango": "°C; 0 a 160; sin dato hasta que llega", "ciclo": "500 ms (cambia despacio)",
+     "tipo": "Decimal (float IEEE-754 de 64 bits; °C 0–160)", "rango": "°C; 0 a 160; sin dato hasta que llega", "ciclo": "500 ms (cambia despacio)",
      "visual": "Barra bajo el turbo con la zona roja desde 130 °C; la cifra va en la etiqueta",
      "adv": "R14. Rojo sobre 130 °C, normal con 125 °C o menos (histéresis); WARN temperatura_aceite_rojo.",
      "invalido": "Fuera de 0-160 o texto: ERROR y se conserva el último válido; ausente igual que el elemento 12.",
-     "evento": "WARN temperatura_aceite_rojo; INFO temperatura_aceite_normal",
+     "evento": "WARN temperatura_aceite_rojo; INFO temperatura_aceite_normal en logs/eventos.log",
      "just": "El F40 tiene este medidor (catálogo de refacciones). El aceite tarda más que el agua en calentarse: "
              "por eso es un elemento aparte y no se deduce de la temperatura del agua."},
 )
@@ -166,8 +177,9 @@ REGLAS_AGREGADAS = (
 )
 
 DECISIONES_AGREGADAS = (
-    ("D8", "Las cinco claves nuevas son opcionales: un productor de diez claves sigue funcionando igual. Si una opcional "
-           "nunca llega no hay error (sin dato); si deja de llegar se registra INFO clave_opcional_retirada."),
+    ("D8", "Las siete claves nuevas (cinco de Etapa 18 más voltaje y temp_aceite de Etapas 20–21) son opcionales: un "
+           "productor de diez claves sigue funcionando igual. Si una opcional nunca llega no hay error (sin dato); si "
+           "deja de llegar se registra INFO clave_opcional_retirada."),
     ("D9", "El validador comprueba consistencia entre claves: motor=1 con contacto=0 es dato_inconsistente; se descarta "
            "el contacto y el cuadro sigue al motor (R01)."),
     ("D10", "La prueba de testigos es solo de presentación: no cambia reglas ni registra advertencias falsas."),
@@ -241,7 +253,7 @@ JUSTIFICACIONES = (
      "Estado actual rápido, pero historial y errores recuperables.",
      "Guardar todo en disco; todo en memoria; separación.",
      "Rendimiento, durabilidad, recuperación.",
-     "En memoria: el estado de los once elementos y el último valor válido. En disco: configuración, datos de entrada, eventos y errores, en archivos separados, "
+     "En memoria: el estado de los 17 elementos y el último valor válido. En disco: configuración, datos de entrada, eventos y errores, en archivos separados, "
      "y el kilometraje del odómetro (datos/odometro.txt con respaldo .bak).",
      "Memoria constante (sin historial en RAM); la bitácora es la historia y rota por tamaño.",
      "logic/estado.py; sistema/lector.py (ultimo_valido); logs/; CP-104, metricas.txt."),
@@ -315,6 +327,7 @@ def resultado(casos, ids):
 
 def construir():
     casos, fecha = cargar_junit()
+    aceptacion, resumen_aceptacion = cargar_aceptacion()
     cov = json.loads(leer(EVID / "coverage.json"))
     metricas = leer(EVID / "metricas.txt").splitlines()
     caja_negra = leer(EVID / "caja_negra" / "reporte.txt").splitlines()
@@ -382,11 +395,23 @@ def construir():
 
     # 3. Diez elementos
     doc.add_heading("3. Descripción y ficha de los elementos", level=1)
-    doc.add_paragraph("Categorías según la guía: 2 indicadores principales (1 y 4), 3 de información en línea (2, 3 y 5), "
-                      "3 testigos informativos (6, 7 y 8) y 2 testigos de seguridad (9 y 10). El odómetro (11, información "
-                      "en línea) se agregó después de la práctica en clase, donde el profesor lo asignó como tema de prueba. "
-                      "Los elementos 12 a 15 (puerta, cinturón, combustible y protección del motor) son adicionales: no "
-                      "sustituyen a los diez aprobados y llegan en claves opcionales del mismo archivo (decisión D8).")
+    doc.add_paragraph("El tablero conserva íntegros los diez elementos de la Tarea 2 (1–10), incorpora el odómetro (11, "
+                      "agregado tras la práctica en clase) y añade seis elementos adicionales de seguridad y consumo "
+                      "(12–17: puerta abierta, cinturón, combustible, protección del motor, carga de batería y temperatura "
+                      "de aceite), para un total de 17 elementos funcionales. Los adicionales llegan en claves opcionales "
+                      "del mismo archivo sin romper a productores de diez claves (decisión D8).")
+    doc.add_paragraph("Cobertura de las cuatro categorías de la guía (sección 2), manteniendo la selección de la Tarea 2 "
+                      "y garantizando que cada categoría cuente con componentes independientes sin repetir el mismo "
+                      "sensor en dos categorías:")
+    tabla(doc, ["Categoría (guía)", "Mínimo", "Selección base (Tarea 2)", "Elementos adicionales que refuerzan la categoría"], [
+        ("Indicadores principales", "2", "1 Velocímetro, 4 Temperatura de agua", "— (2 Presión de aceite también es lectura crítica)"),
+        ("Información en línea", "3", "2 Presión de aceite, 3 Tacómetro, 5 Presión de turbo",
+         "11 Odómetro, 14 Combustible (ejemplos literales de la guía), 17 Temperatura de aceite"),
+        ("Testigos informativos", "3", "6 Direccionales, 7 Luces altas, 8 Intermitentes (emergencia)",
+         "12 Puerta abierta (ejemplo literal de la guía)"),
+        ("Testigos de seguridad", "2", "9 Baja presión de aceite, 10 Falla de frenos",
+         "13 Cinturón, 15 Protección del motor, 16 Carga de batería (ejemplos de la guía; evitan depender de 2/9)"),
+    ], anchos=[3.8, 1.5, 5.2, 6])
     tabla(doc, ["N.º", "Elemento", "Categoría", "Clave en datos/vehiculo.conf", "Tipo", "Unidad, rango e inicial"],
           [(f["n"], f["nombre"], f["cat"], f["clave"], f["tipo"], f["rango"]) for f in FICHAS])
     for f in FICHAS:
@@ -413,7 +438,7 @@ def construir():
     tabla(doc, ["Componente", "Archivo", "Responsabilidad", "No hace"], [
         ("Entrada de datos", "sistema/lector.py", "Leer y convertir datos/vehiculo.conf en un hilo propio", "Dibujar la interfaz"),
         ("Validador", "sistema/lector.py y logic/estado.py", "Comprobar tipo, formato, rango y largo (dos capas)", "Aceptar datos inválidos en silencio"),
-        ("Modelo del vehículo", "logic/estado.py", "Último estado válido de los diez elementos y reglas R01–R08", "Depender del dibujo"),
+        ("Modelo del vehículo", "logic/estado.py", "Último estado válido de los 17 elementos y reglas R01–R14", "Depender del dibujo"),
         ("Odómetro", "logic/odometro.py, sistema/odometro_archivo.py", "Calcular el kilometraje y conservarlo con respaldo",
          "Aceptar el kilometraje desde datos/vehiculo.conf"),
         ("Interfaz", "ui/presentacion.py, ui/tablero.py", "Representar indicadores y testigos", "Modificar archivos de configuración"),
@@ -422,24 +447,40 @@ def construir():
         ("Panel, ECU y banco (otro proceso)", "panel/ventana.py, panel/fisica.py, panel/ecu.py, panel/liberacion.py",
          "Simular el vehículo, decidir protecciones y correr las pruebas de liberación", "Tocar el cuadro: solo escribe el archivo"),
     ], anchos=[3, 4, 5.5, 4])
-    codigo(doc, ["cluster-f40/", "├── main.py, iniciar.sh, abrir_cluster.bat   # arranque",
-                 "├── logic/       # modelo (estado.py) y reloj", "├── sistema/     # config, lector, bitácora, monitor",
-                 "├── ui/          # presentación y tablero Tkinter", "├── config/      # cluster.ini",
-                 "├── datos/       # vehiculo.conf (entrada modificable)", "├── logs/        # eventos.log, errores.log (se generan)",
-                 "├── tests/       # pruebas y datos de prueba", "├── tools/       # simulador, escribir_dato, métricas, capturas",
-                 "├── aceptacion/  # ejecutor de escenarios", "├── docs/        # evidencias, diagramas, matriz",
-                 "├── informe/     # generadores e informes PDF", "└── estudio/     # material de estudio"])
+    codigo(doc, ["cluster-f40/",
+                 "├── main.py, panel_admin.py, iniciar.sh, abrir_cluster.sh, abrir_panel.sh, abrir_cluster.bat",
+                 "├── requirements.txt             # dependencias de pruebas, cobertura e informes",
+                 "├── logic/                       # estado.py (R01-R14), odometro.py y reloj.py",
+                 "├── sistema/                     # config, lector, bitácora, monitor, odometro_archivo, caja_negra",
+                 "├── ui/                          # presentación y tablero Tkinter estilo F40",
+                 "├── panel/                       # simulador externo: cabina, física, ECU, liberación, sonido, prácticas",
+                 "├── config/                      # cluster.ini (parámetros, rutas y rangos)",
+                 "├── datos/                       # vehiculo.conf (entrada); odometro.txt y caja_negra.bin (generados)",
+                 "├── logs/                        # eventos.log, errores.log y caja_negra/ (se generan)",
+                 "├── tests/                       # 278 ejecuciones automatizadas (P01-P12 en test_sistema.py)",
+                 "├── tools/                       # simulador, escribir_dato, banco_liberacion, métricas, capturas",
+                 "├── aceptacion/                  # ejecutor de escenarios dirigidos por datos (CA-01 a CA-10)",
+                 "├── practica/                    # casos de la práctica en clase y evidencias antes/después",
+                 "├── docs/                        # evidencias, diagramas, matriz de trazabilidad, defectos",
+                 "├── informe/                     # generadores e informes PDF/DOCX",
+                 "└── estudio/                     # guía oficial, guías de estudio y defensa"])
 
     # 5. Representacion y flujo
     doc.add_heading("5. Representación y flujo de los datos", level=1)
-    doc.add_paragraph("Tipos (bloque 4.1). Python representa los enteros con precisión arbitraria y los decimales como "
-                      "IEEE-754 de 64 bits; los rangos se validan explícitamente, así que no hay desbordamiento. Las RPM son "
-                      "enteras y un decimal se rechaza en lugar de redondearse. Caso de codificación: en Python bool es "
-                      "subclase de int (True == 1); por eso la validación revisa primero si el valor es booleano, y en el "
-                      "archivo los booleanos se codifican como 0/1 y el direccional como una enumeración de tres palabras.")
-    vinetas(doc, ["Formatos aceptados: entero [+-]dígitos; decimal con hasta 4 decimales; se rechazan nan, inf, notación "
-                  "científica y valores de más de 32 caracteres.",
-                  "Sin desplazamiento ni escala: el valor del archivo es el valor físico en su unidad.",
+    doc.add_paragraph("Tipos, tamaño, signo y precisión (bloque 4.1). Python representa los enteros con precisión arbitraria "
+                      "y los decimales como IEEE-754 de 64 bits con signo (53 bits de mantisa ≈ 15 dígitos decimales); los "
+                      "rangos se validan explícitamente en dos capas (lector y modelo), así que no hay desbordamiento ni "
+                      "valores negativos fuera de dominio. Las RPM son enteras sin signo efectivo (0–9000, cabe en uint16) y "
+                      "un decimal se rechaza en lugar de redondearse. Casos de codificación: en Python bool es subclase de "
+                      "int (True == 1), por eso la validación revisa primero si es booleano; en vehiculo.conf los booleanos "
+                      "se codifican como 0/1, las puertas en 2 bits de estado (0–3) y las direcciones y causas de protección "
+                      "como enumeraciones cerradas.")
+    vinetas(doc, ["Formatos aceptados en vehiculo.conf: entero [+-]dígitos; decimal con hasta 4 decimales; solo dígitos "
+                  "ASCII; se rechazan nan, inf, notación científica y valores de más de 32 caracteres.",
+                  "Sin desplazamiento ni escala en vehiculo.conf: cada valor del archivo está en su unidad física directa. "
+                  "En datos/caja_negra.bin (registro binario de 32 bytes) sí se aplica escala compacta: velocidad y "
+                  "voltaje como uint16/uint8 en décimas, presiones en centésimas, temperatura en int16 con signo en "
+                  "décimas (admite valores bajo cero) y 255 como valor especial «sin dato».",
                   "La conversión es reversible: formatear y convertir son inversas (CP-109)."])
     figura(doc, DOCS / "diagramas" / "flujo_actualizacion.png", "Figura 3. Secuencia de una actualización.")
     doc.add_paragraph("Archivo de datos de la demostración (datos/vehiculo.conf):")
@@ -485,8 +526,8 @@ def construir():
     # 7. Memoria y persistencia
     doc.add_heading("7. Memoria, persistencia y almacenamiento", level=1)
     vinetas(doc, [
-        "En memoria: un objeto EstadoCluster de tamaño fijo, el diccionario del último valor válido (10 claves) y un buzón de "
-        "capacidad 1. No hay historial en RAM, así que la memoria no crece con el tiempo.",
+        "En memoria: un objeto EstadoCluster de tamaño fijo (17 elementos), los diccionarios del último valor válido "
+        "(10 claves base y hasta 7 opcionales) y un buzón de capacidad 1. No hay historial ilimitado en RAM.",
         "La ventana crea sus figuras (menos de 300) una sola vez y después solo mueve las agujas o recolorea; guarda el último valor "
         "dibujado para no repetir trabajo (localidad: se reutilizan los mismos objetos).",
         "Persistencia: config/cluster.ini y datos/vehiculo.conf se sobrescriben completos (acceso secuencial); las bitácoras "
@@ -542,11 +583,16 @@ def construir():
         filas.append((pid, caso, entrada, proc, esperado, obtenido, estado))
     tabla(doc, ["ID", "Caso", "Entrada", "Procedimiento", "Esperado", "Obtenido", "Estado"], filas)
     total = {r: sum(c["res"] == r for c in casos) for r in ("PASS", "FAIL", "SKIP")}
+    ca_ok = sum(1 for a in aceptacion.values() if a["estado"] == "APROBADO")
+    ca_pasos = sum(a["ok"] for a in aceptacion.values())
+    ca_tot = ca_pasos + sum(a["xx"] for a in aceptacion.values())
     cob = cov["totals"]
     tabla(doc, ["Indicador", "Valor"], [
         ("Pruebas obligatorias P01–P12", f"{aprobadas}/12 aprobadas"),
+        ("Escenarios de aceptación (CA-01 a CA-10)", f"{ca_ok}/{len(aceptacion)} aprobados ({ca_pasos}/{ca_tot} pasos en pantalla)"),
         ("Ejecuciones automatizadas (pytest)", f"{len(casos)}: {total['PASS']} aprobadas, {total['FAIL']} fallidas, {total['SKIP']} omitidas"),
         ("Cobertura total (líneas y ramas)", f"{cob['percent_covered']:.1f}%"),
+        ("Matriz de trazabilidad completa", "docs/matriz_trazabilidad.md (224 casos CP/CA, 16 requisitos R01–R14, R39, R84)"),
         ("Plataforma", f"{sistema_operativo()}; Python {platform.python_version()}"),
     ], anchos=[6, 10.5])
     doc.add_heading("Banco de liberación de producción (pruebas de la época)", level=2)
@@ -570,7 +616,8 @@ def construir():
         "El editor de texto que guarde sobre el mismo archivo puede producir una lectura incompleta; la validación la "
         "rechaza y se usa la siguiente. Para cambios en vivo se recomienda tools/escribir_dato.py (atómico).",
         "Los permisos POSIX no aplican en Windows; ahí esas pruebas se omiten.",
-        "Las categorías de los elementos 2, 3 y 5 (información en línea) deben confirmarse con el profesor."])
+        "La selección base de la Tarea 2 (elementos 1–10) se conserva íntegra; los elementos 11 (odómetro), 13 "
+        "(cinturón), 14 (combustible) y 16 (batería) cubren además las categorías de la sección 2 sin repetir sensor."])
     doc.add_heading("Conclusiones", level=2)
     doc.add_paragraph(
         f"Las {aprobadas} de 12 pruebas obligatorias están aprobadas y las {len(casos)} ejecuciones automatizadas registran "

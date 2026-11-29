@@ -8,7 +8,7 @@ demostrarlo** en vivo. Los números reales de cada prueba están en `docs/eviden
 
 ## 1. El proyecto en dos minutos
 
-- **Qué es:** un simulador del clúster de instrumentos del **Ferrari F40 (1987)** con 11 elementos (los 10 de la especificación y el odómetro). Los valores
+- **Qué es:** un simulador del clúster de instrumentos del **Ferrari F40 (1987)** con 17 elementos funcionales (los 10 de la especificación base, el odómetro y 6 adicionales de seguridad y consumo; en `06_guia_de_defensa.md` se detallan las etapas 18–22). Los valores
   llegan de un **archivo externo** (`datos/vehiculo.conf`) que el tablero relee cada 100 ms sin reiniciar.
 - **Componentes** (la separación que pide la guía):
 
@@ -17,8 +17,8 @@ demostrarlo** en vivo. Los números reales de cada prueba están en `docs/eviden
 | Configuración | `config/cluster.ini`, `sistema/config.py` | Rutas, intervalos, rangos y rotación de bitácoras | Obligar a recompilar |
 | Entrada de datos | `sistema/lector.py` (`Lector`, `HiloLector`) | Lee y convierte el archivo en un hilo propio | Dibujar |
 | Validador | `sistema/lector.py` (`convertir`) y `logic/estado.py` (`set_*`) | Tipo, formato, rango y largo; dos capas | Aceptar datos inválidos |
-| Modelo | `logic/estado.py` (`EstadoCluster`) | Último estado válido y reglas R01–R08 | Saber cómo se dibuja |
-| Interfaz | `ui/presentacion.py`, `ui/tablero.py` | Dibuja los 11 elementos | Modificar la configuración |
+| Modelo | `logic/estado.py` (`EstadoCluster`) | Último estado válido y reglas R01–R14 | Saber cómo se dibuja |
+| Interfaz | `ui/presentacion.py`, `ui/tablero.py` | Dibuja los 17 elementos | Modificar la configuración |
 | Registrador | `sistema/bitacora.py`, `sistema/monitor.py` | `eventos.log` y `errores.log` con fecha, nivel y componente | Mezclar niveles |
 | Arranque | `main.py`, `iniciar.sh`, `abrir_cluster.bat` | Arma y conecta todo | Reglas de negocio |
 
@@ -231,7 +231,7 @@ Pruebas que lo respaldan: P05, P07 y P10 (CP-95, CP-97, CP-100). Ejemplo real:
 
 | Momento | Qué hacer | Qué decir |
 |---|---|---|
-| 1 Contexto | README; tabla de elementos | Ferrari F40 1987; los 11 elementos y sus categorías |
+| 1 Contexto | README; tabla de elementos | Ferrari F40 1987; los 10 base + odómetro + 6 adicionales (17 elementos) |
 | 2 Arquitectura | `docs/diagramas/arquitectura.png` | Entrada, validación, modelo, interfaz, registro; hilo + buzón |
 | 3 Operación normal | `./iniciar.sh`; luego `tools/escribir_dato.py motor=1 velocidad=120 rpm=3000` | Se actualiza sin reiniciar; `tail -f logs/eventos.log` |
 | 4 Advertencias | `escribir_dato.py direccional=izquierda` (informativo) y `falla_frenos=1` (seguridad) | WARN prioritario en `eventos.log` |

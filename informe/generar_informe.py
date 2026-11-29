@@ -487,7 +487,7 @@ def version_software():
         r = subprocess.run(["git", *args], cwd=RAIZ, capture_output=True, text=True)
         return r.stdout.strip()
     commit = git("rev-parse", "--short", "HEAD") or "desconocida"
-    cambios = git("status", "--porcelain", "--", "logic", "ui", "main.py", "aceptacion", "tests")
+    cambios = git("status", "--porcelain", "--", "logic", "sistema", "ui", "panel", "main.py", "aceptacion", "config", "tests")
     return f"commit {commit}" + (" (con cambios sin commit)" if cambios else "")
 
 

@@ -12,7 +12,7 @@ Los resultados reales de cada prueba están en `docs/evidencias/` y en los dos i
 | Vehículo: marca, modelo y año | ✅ | Ferrari F40 (1987): README, informes y el encabezado del propio tablero. Debe coincidir con la tarea 2. |
 | Diez elementos funcionales | ✅ | Pruebas CP-01 a CP-90, CA-01 a CA-10 |
 | Elemento 11 (odómetro), agregado tras la práctica | ✅ | tests/test_odometro.py, CP-120 a CP-137 |
-| Elementos adicionales 12-15 (puerta, cinturón, combustible, protección) | ✅ | Claves opcionales; no sustituyen a los diez aprobados; CP-163 a CP-178 |
+| Elementos adicionales 12-17 (puerta, cinturón, combustible, protección, batería, aceite) | ✅ | Claves opcionales; no sustituyen a los diez aprobados; CP-163 a CP-178, CP-197, CP-207 |
 | Entrada sin editar ni recompilar | ✅ | `datos/vehiculo.conf`, `tools/escribir_dato.py`, `tools/simulador.py` |
 | Actualización sin reiniciar | ✅ | CP-115: con la app abierta se cambia el archivo y el tablero cambia |
 | Persistencia en archivos separados | ✅ | `config/cluster.ini`, `datos/vehiculo.conf`, `logs/eventos.log`, `logs/errores.log` |
@@ -24,11 +24,10 @@ Los resultados reales de cada prueba están en `docs/evidencias/` y en los dos i
 | Categoría de la guía | Elementos | Estado |
 |---|---|---|
 | Indicadores principales (2) | 1 velocímetro, 4 temperatura de agua | ✅ |
-| Información en línea (3) | 3 tacómetro, 2 presión de aceite, 5 presión de turbo | ⚠️ Confirmar con el profesor: sus ejemplos son odómetro, autonomía, consumo, marcha o temperatura exterior |
-| Información en línea (agregado) | 11 odómetro (tests/test_odometro.py, CP-120 a CP-137) | ✅ |
-| Testigos informativos (3) | 6 direccionales, 7 luces altas, 8 emergencia | ✅ |
-| Testigos de seguridad (2) | 9 baja presión de aceite, 10 falla de frenos | ⚠️ Confirmar que el medidor 2 y el testigo 9 (mismo sensor) no cuentan como "mismo componente en dos categorías" |
-| Adicionales (Etapa 18) | 12 puerta abierta (informativo, ejemplo de la guía), 13 cinturón (seguridad, ejemplo de la guía), 14 combustible (información en línea; la guía lo usa en su archivo de ejemplo), 15 protección del motor (seguridad) | ✅ Si el profesor no acepta la categoría de 2, 3 o 5, el 14 cubre información en línea y el 13 un testigo de seguridad |
+| Información en línea (3) | Base: 3 tacómetro, 2 presión de aceite, 5 presión de turbo. Refuerzo con ejemplos literales: 11 odómetro (CP-120 a CP-137), 14 combustible, 17 temperatura de aceite | ✅ Cubierto sin ambigüedad entre la selección base y los elementos 11, 14 y 17 |
+| Testigos informativos (3) | 6 direccionales, 7 luces altas, 8 emergencia (+ 12 puerta abierta) | ✅ |
+| Testigos de seguridad (2) | Base: 9 baja presión de aceite, 10 falla de frenos. Adicionales independientes: 13 cinturón, 15 protección del motor, 16 carga de batería | ✅ Cubierto sin repetir sensor aunque no se cuenten juntos 2 y 9 |
+| Adicionales (Etapas 18–21) | 12 puerta abierta (informativo), 13 cinturón (seguridad), 14 combustible (información en línea), 15 protección del motor (seguridad), 16 carga de batería (seguridad), 17 temperatura de aceite (información en línea) | ✅ Claves opcionales; conservan compatibilidad con el formato de 10 claves (D8) |
 
 La ficha obligatoria de cada elemento está completa en el **informe técnico, sección 3**.
 
@@ -75,7 +74,7 @@ Métricas mínimas (intervalo real, eventos y errores, memoria inicial y final, 
 | 1 | Código fuente | `logic/`, `sistema/`, `ui/`, `main.py`; panel, ECU y banco en `panel/` |
 | 2 | README | `README.md` (requisitos, instalación, estructura, ejecución, solución de problemas) |
 | 3 | Informe técnico en PDF | `informe/Informe_Tecnico_Cluster_F40.pdf` |
-| 4 | Tabla de los elementos (10 aprobados + odómetro + 4 adicionales) | Informe técnico §3 |
+| 4 | Tabla de los elementos (10 aprobados + odómetro + 6 adicionales = 17) | Informe técnico §3 |
 | 5 | Diagramas | `docs/diagramas/arquitectura.png`, `docs/diagramas/flujo_actualizacion.png` |
 | 6 | Configuración y entradas | `config/cluster.ini`, `datos/vehiculo.conf`, `tests/datos/` |
 | 7 | Bitácoras | `docs/evidencias/bitacoras/exitosa/` y `docs/evidencias/bitacoras/con_errores/` |
@@ -87,7 +86,6 @@ Reglas de entrega: dependencias y licencias en el README y en `docs/evidencias/l
 
 ## Lo único pendiente
 
-1. Confirmar con el profesor las categorías de los elementos 2, 3, 5 y 9 (ver arriba) y que acepta los adicionales 12-15.
-2. Ensayar la demostración con el guion de `02_guia_de_estudio.md`.
-3. Revisión cruzada, escenario sorpresa y observaciones del profesor de la práctica del odómetro: pendientes (no han ocurrido).
-4. Fuentes que siguen pendientes (Etapa 22 verificó la Directiva 71/320/CEE de 1987, la 75/443/CEE, la tolerancia de UN R84 y los datos del fabricante; faltan FMVSS 208 de 1987, el origen de la frenada y de las relaciones de marcha y las rpm del limitador): `docs/realismo_y_liberacion.md`, sección 6.
+1. Ensayar la demostración con el guion de `06_guia_de_defensa.md` (y `02_guia_de_estudio.md`).
+2. Revisión cruzada, escenario sorpresa y observaciones del profesor de la práctica del odómetro: actividades presenciales que aún no han ocurrido.
+3. Fuentes históricas que no son accesibles en línea (FMVSS 208 de 1987, figura de UN R84, origen de frenada/relaciones y rpm del limitador): documentadas con honestidad en `docs/realismo_y_liberacion.md`, sección 6; no cambian criterios ni resultados.

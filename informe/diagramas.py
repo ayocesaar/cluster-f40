@@ -68,12 +68,13 @@ def arquitectura():
     ccf = caja(d, 1120, 260, 330, 115, "Configuracion", "sistema/config.py: valida rutas\nrelativas y rangos; la usan\nmain, lector y bitacora", "logica")
 
     con = caja(d, 820, 450, 230, 115, "Consumidor", "hilo de la interfaz\nTk after() cada 50 ms", "ui")
-    est = caja(d, 430, 450, 300, 115, "Modelo y validador", "logic/estado.py\nEstadoCluster: R01-R08\nultimo estado valido", "logica")
+    est = caja(d, 430, 450, 300, 115, "Modelo y validador", "logic/estado.py\nEstadoCluster: R01-R14\n17 elementos + odometro", "logica")
     rel = caja(d, 40, 460, 300, 95, "Reloj", "logic/reloj.py\nreal o simulado (pruebas)", "logica")
 
     pre = caja(d, 430, 650, 300, 95, "Presentacion", "ui/presentacion.py\nestado -> colores y agujas", "ui")
-    tab = caja(d, 820, 640, 300, 115, "Interfaz estilo F40", "ui/tablero.py (Tkinter)\n10 elementos, solo dibuja", "ui")
-    mon = caja(d, 40, 650, 300, 95, "Monitor de eventos", "sistema/monitor.py\ntestigos 9 y 10 primero", "proceso")
+    tab = caja(d, 820, 640, 300, 115, "Interfaz estilo F40", "ui/tablero.py (Tkinter)\n17 elementos, solo dibuja", "ui")
+    caj = caja(d, 1180, 640, 270, 115, "Persistencia directa", "odometro.txt (.bak)\ncaja_negra.bin (pread/pwrite)", "archivo")
+    mon = caja(d, 40, 650, 300, 95, "Monitor de eventos", "sistema/monitor.py\nseguridad primero (WARN)", "proceso")
 
     bit = caja(d, 40, 830, 300, 95, "Registrador", "sistema/bitacora.py\nrotacion por tamano", "log")
     ev = caja(d, 430, 830, 300, 95, "logs/eventos.log", "INFO y WARN\nfecha nivel componente evento", "log")
@@ -88,6 +89,7 @@ def arquitectura():
     flecha(d, lado(rel, "der"), lado(est, "izq"), "tiempo")
     flecha(d, lado(est, "aba"), lado(pre, "arr"), "vista()", desplazar=(40, 0))
     flecha(d, lado(pre, "der"), lado(tab, "izq"), "dibujo")
+    flecha(d, lado(tab, "der"), lado(caj, "izq"), "fsync", desplazar=(0, -14))
     flecha(d, (est[0], est[1] + est[3] - 10), lado(mon, "der"), "revisar()", desplazar=(-48, -8))
     flecha(d, lado(mon, "aba"), lado(bit, "arr"), "WARN prioritario", desplazar=(70, 0))
     flecha(d, lado(bit, "der"), lado(ev, "izq"), "INFO y WARN")
@@ -114,7 +116,7 @@ def flujo():
         (2, 3, "4 publica snapshot (descarta el anterior)"),
         (4, 3, "5 get_nowait() sin bloquear"),
         (4, 5, "6 set_*(): valida tipo y rango"),
-        (4, 5, "7 tick(): ciclos 100/500 ms, R01-R08"),
+        (4, 5, "7 tick(): ciclos 100/500 ms, R01-R14 y odometro"),
         (4, 6, "8 revisar(estado): transiciones"),
         (6, 7, "9 WARN testigo_9_encendido (prioritario)"),
         (4, 4, "10 refrescar(): dibuja agujas y testigos"),

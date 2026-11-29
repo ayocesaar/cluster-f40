@@ -35,7 +35,7 @@ Preparación: VM encendida, VcXsrv abierto, panel abierto (`./abrir_panel.sh` po
 
 | Momento | Qué hacer | Qué decir |
 |---|---|---|
-| 1 Contexto (2 min) | Mostrar el tablero (el encabezado dice FERRARI F40 (1987)) | Ferrari F40 1987. Diez elementos de la especificación más el odómetro: 2 principales, 3 de información en línea, 3 testigos informativos y 2 de seguridad. Abajo, cuatro adicionales de seguridad y consumo (12-15) |
+| 1 Contexto (2 min) | Mostrar el tablero (el encabezado dice FERRARI F40 (1987)) | Ferrari F40 1987. Diez elementos de la especificación más el odómetro: 2 principales, 3 de información en línea, 3 testigos informativos y 2 de seguridad. Abajo, seis adicionales de seguridad y consumo (12-17) |
 | 2 Arquitectura (4 min) | Diagrama `docs/diagramas/arquitectura.png` | Entrada (lector), validación, modelo, interfaz, registrador y configuración separados; un hilo lector y el hilo de la interfaz unidos por un buzón |
 | 3 Operación normal (3 min) | Panel: Abrir tablero, LLAVE (K: prueba de testigos), ARRANQUE (M), cinturón (B), marcha 1, acelerar (W) | El panel solo escribe `datos/vehiculo.conf`; el tablero lo lee cada 100 ms y cambia sin reiniciar |
 | 4 Advertencias (3 min) | Luces altas o puerta abierta (informativo) y "Fuga de aceite" (seguridad) | El testigo 9 se enciende tras 1 s bajo 1 bar (R02) y queda un WARN prioritario en eventos.log. Con la puerta abierta el auto no avanza; con la fuga, al apagar ya no arranca (STOP · ACEITE) |
@@ -90,7 +90,7 @@ Respuesta corta: rotación por tamaño y registro solo de cambios, no de cada ci
 
 - `RotatingFileHandler`: cada archivo tiene un tamaño máximo (`max_bytes`, 256 KB por defecto) y un número fijo de respaldos (3). El espacio total queda acotado.
 - El monitor registra transiciones (un testigo que se enciende o se apaga), no cada parpadeo. El lector no repite el mismo error mientras dura.
-- Evidencia: P12 con bitácoras de 16 KB: 41 948 bytes de un límite de 49 152; CP-104 (3000 ciclos con rotación).
+- Evidencia: P12 con bitácoras de 16 KB: 41 068 bytes de un límite de 49 152; CP-104 (3000 ciclos con rotación).
 
 **6. ¿Qué amenaza considera más probable y qué control la reduce?**
 
@@ -167,7 +167,7 @@ Respuesta corta: en vivo, con el panel: "Dato corrupto" o "Borrar archivo". El t
 
 | Criterio | Qué mostrar |
 |---|---|
-| 1 Definición y diseño | F40 1987, fichas de los 15 elementos (10 aprobados, odómetro y 4 adicionales), diagramas |
+| 1 Definición y diseño | F40 1987, fichas de los 17 elementos (10 aprobados, odómetro y 6 adicionales), diagramas |
 | 2 Diez elementos | Los 10 funcionando en vivo; aceptación 10/10 |
 | 3 Datos y validación | Tipos y rangos; bits de estado (puertas); consistencia motor/contacto (`dato_inconsistente`); dato corrupto en vivo; CP-150, CP-151 y CP-164 |
 | 4 Archivos y persistencia | Estructura de carpetas; escritura atómica; kilometraje que sobrevive al cierre |
@@ -182,7 +182,7 @@ Respuesta corta: en vivo, con el panel: "Dato corrupto" o "Borrar archivo". El t
 
 | Archivo | Qué hace en una frase |
 |---|---|
-| `logic/estado.py` | El modelo: reglas R01–R08 y R09–R12, llave (Encendido contra Motor activo), validación de entradas y el reloj de cada ciclo |
+| `logic/estado.py` | El modelo: reglas R01–R08 y R09–R14, llave (Encendido contra Motor activo), validación de entradas y el reloj de cada ciclo |
 | `logic/odometro.py` | Integra velocidad × tiempo; 6 dígitos con vuelta a cero |
 | `sistema/lector.py` | Lee y valida el archivo de datos; hilo lector, buzón y consumidor; escritura atómica |
 | `sistema/bitacora.py` | Dos bitácoras rotativas con permisos 640 |
@@ -203,7 +203,7 @@ Respuesta corta: en vivo, con el panel: "Dato corrupto" o "Borrar archivo". El t
 
 **¿Puede haber interbloqueo?** No. Ningún proceso retiene un candado mientras espera otro, así que se rompe la condición de "retención y espera" y no puede formarse una espera circular. El candado de instancia ni siquiera espera (`LOCK_NB`).
 
-**¿Es un sistema de tiempo real?** Blando: un retraso degrada la lectura, pero no causa una catástrofe. El plazo de diseño archivo → tablero es de 150 ms; el promedio medido es de 104.0 ms (p95 156.3 ms).
+**¿Es un sistema de tiempo real?** Blando: un retraso degrada la lectura, pero no causa una catástrofe. El plazo de diseño archivo → tablero es de 150 ms; el promedio medido en P12 es de 85.6 ms (p95 136.7 ms).
 
 **¿Qué hace un `kill PID`?** Envía SIGTERM. El clúster lo atrapa, agenda el cierre en el hilo de Tkinter, guarda el kilometraje, detiene el hilo lector, libera el candado y registra "sistema fin" (código 0). Antes se cerraba sin guardar (DEF-15, código -15).
 
@@ -224,7 +224,7 @@ Respuesta corta: en vivo, con el panel: "Dato corrupto" o "Borrar archivo". El t
 - La latencia cumple la cota de 150 ms en promedio (85.6 ms) y en el p95 (136.7 ms), pero el máximo fue 154.1 ms. Entre corridas varía con la carga de la VM (Etapa 21: p95 156.3 ms; Etapa 17: p95 233.4 ms).
 - Probado a fondo en Linux. En Windows, el Python de Microsoft Store falla a veces al cargar Tcl/Tk.
 - En pantallas de 1024×768, parte de los controles no cabe.
-- Las categorías de los elementos 2, 3 y 5 están por confirmar con el profesor.
+- La selección base de la Tarea 2 (elementos 1–10) se conserva íntegra; los elementos adicionales (11 odómetro, 13 cinturón, 14 combustible, 16 batería) garantizan las cuatro categorías de la guía incluso bajo lectura estricta sin repetir componente.
 - El modelo del panel es didáctico: el frenado, el consumo y las velocidades por marcha se calibraron con datos publicados (Etapa 22); las temperaturas, el sistema eléctrico y la curva de par entre sus dos puntos verificados son aproximados.
 - El banco usa UN R13-H y, desde la Etapa 22, también el criterio de la Directiva 71/320/CEE vigente en 1987 (texto consolidado de 1986). Sigue pendiente el texto de FMVSS 208 de 1987. Las protecciones y el interbloqueo de puertas son del equipo, no del F40 original.
 - La especificación pone el rojo del tacómetro en 8000 rpm (R03) y la línea roja real del F40 es 7750 rpm: el equipo decidió conservar la especificación.

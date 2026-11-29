@@ -284,4 +284,4 @@ tests/test_verificacion.py::test_cp213_tolerancia_r84_del_ciclo_urbano PASSED [ 
 tests/test_verificacion.py::test_cp214_consumo_normalizado_contra_el_fabricante PASSED [100%]
 
 -- generated xml file: /home/ayocesaar/cluster-f40/docs/evidencias/junit.xml ---
-======================= 278 passed in 120.93s (0:02:00) ========================
+======================= 278 passed in 282.48s (0:04:42) ========================

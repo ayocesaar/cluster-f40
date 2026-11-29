@@ -45,7 +45,7 @@ La VM no tiene pantalla. `xvfb-run` crea una pantalla virtual para que las prueb
 real.
 
 ```bash
-xvfb-run -a python -m pytest -v                                          # 108 pruebas
+xvfb-run -a python -m pytest -v                                          # 278 pruebas
 xvfb-run -a python -m aceptacion.escenarios tests/datos/escenarios_aceptacion.csv   # 10 escenarios
 python -m coverage run --branch -m pytest -q && python -m coverage report -m        # cobertura (con xvfb-run delante)
 ```

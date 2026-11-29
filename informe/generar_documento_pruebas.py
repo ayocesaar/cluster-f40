@@ -634,7 +634,8 @@ def construir():
     doc.add_heading("Riesgos pendientes", level=2)
     vinetas(doc, ["Integrar la revisión cruzada, el escenario sorpresa y las observaciones del profesor (anexo C) "
                   "cuando ocurran.",
-                  "Confirmar con el profesor las categorías de los elementos 2, 3 y 5.",
+                  "Confirmar con el profesor las categorías de los elementos 2, 3 y 5 de la selección original "
+                  "(cubiertas adicionalmente por 11 odómetro y 14 combustible).",
                   "En Windows con Python de Microsoft Store, Tkinter falla de forma intermitente (riesgo 4).",
                   "El acceso al tablero por red Wi-Fi está fuera de esta versión."])
     doc.add_heading("Conclusión", level=2)
