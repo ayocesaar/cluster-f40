@@ -70,10 +70,11 @@ def arquitectura():
     con = caja(d, 820, 450, 230, 115, "Consumidor", "hilo de la interfaz\nTk after() cada 50 ms", "ui")
     est = caja(d, 430, 450, 300, 115, "Modelo y validador", "logic/estado.py\nEstadoCluster: R01-R14\n17 elementos + odometro", "logica")
     rel = caja(d, 40, 460, 300, 95, "Reloj", "logic/reloj.py\nreal o simulado (pruebas)", "logica")
+    app = caja(d, 1120, 450, 330, 115, "Aplicacion (main.py)", "despues_del_tick(): monitor y\nmuestra de la caja negra;\nguarda el odometro cada 5 s", "proceso")
 
     pre = caja(d, 430, 650, 300, 95, "Presentacion", "ui/presentacion.py\nestado -> colores y agujas", "ui")
     tab = caja(d, 820, 640, 300, 115, "Interfaz estilo F40", "ui/tablero.py (Tkinter)\n17 elementos, solo dibuja", "ui")
-    caj = caja(d, 1180, 640, 270, 115, "Persistencia directa", "odometro.txt (.bak)\ncaja_negra.bin (pread/pwrite)", "archivo")
+    caj = caja(d, 1180, 640, 270, 115, "Persistencia directa", "odometro.txt (.bak), atomico\ncaja_negra.bin: hilo escritor,\npwrite y fsync cada 1 s", "archivo")
     mon = caja(d, 40, 650, 300, 95, "Monitor de eventos", "sistema/monitor.py\nseguridad primero (WARN)", "proceso")
 
     bit = caja(d, 40, 830, 300, 95, "Registrador", "sistema/bitacora.py\nrotacion por tamano", "log")
@@ -89,7 +90,8 @@ def arquitectura():
     flecha(d, lado(rel, "der"), lado(est, "izq"), "tiempo")
     flecha(d, lado(est, "aba"), lado(pre, "arr"), "vista()", desplazar=(40, 0))
     flecha(d, lado(pre, "der"), lado(tab, "izq"), "dibujo")
-    flecha(d, lado(tab, "der"), lado(caj, "izq"), "fsync", desplazar=(0, -14))
+    flecha(d, lado(con, "der"), lado(app, "izq"), "ciclo", desplazar=(0, -12))
+    flecha(d, (1315, app[1] + app[3]), (1315, caj[1]), "escribe", desplazar=(34, 0))
     flecha(d, (est[0], est[1] + est[3] - 10), lado(mon, "der"), "revisar()", desplazar=(-48, -8))
     flecha(d, lado(mon, "aba"), lado(bit, "arr"), "WARN prioritario", desplazar=(70, 0))
     flecha(d, lado(bit, "der"), lado(ev, "izq"), "INFO y WARN")

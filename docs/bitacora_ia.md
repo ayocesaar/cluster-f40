@@ -424,3 +424,12 @@
   lógica, sistema ni pruebas existentes.
 - Qué generó la IA: la auditoría comparativa, los ajustes documentales y de diagramas y la regeneración de evidencias e
   informes en la VM; sincronizado con Windows, GitHub y la carpeta de entregables.
+
+## Etapa 24 — Corrección del diagrama de arquitectura
+- Fecha: 2026-11-29
+- Pedido del equipo: corregir lo encontrado en la revisión previa a la presentación.
+- informe/diagramas.py: la flecha "fsync" salía de la interfaz ("solo dibuja") hacia la persistencia, lo que
+  contradecía la separación de la guía. En el código quien escribe es main.py: despues_del_tick() llama al
+  monitor y muestrea la caja negra (su hilo escritor hace pwrite y fsync cada 1 s), y el odómetro se guarda
+  cada 5 s de forma atómica con respaldo. Se agregó la caja "Aplicacion (main.py)" y la flecha sale de ahí.
+- Sin cambios en el código del cuadro ni en las pruebas; informes regenerados con el diagrama nuevo.
